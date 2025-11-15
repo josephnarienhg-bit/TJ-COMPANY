@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TJ - E-Commerce Store</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Error overlay (shows JS runtime errors so we can debug blank page) -->
+    <div id="errorOverlay" style="display:none;position:fixed;inset:16px;background:rgba(0,0,0,0.85);color:#fff;padding:20px;border-radius:8px;z-index:99999;overflow:auto;">
+        <h2 style="margin-top:0;color:#ffcc00;">Runtime Error</h2>
+        <pre id="errorText" style="white-space:pre-wrap;color:#fff;font-size:13px;"></pre>
+        <button onclick="document.getElementById('errorOverlay').style.display='none'" style="margin-top:12px;padding:8px 12px;border-radius:6px;border:none;background:#333;color:#fff;">Dismiss</button>
+    </div>
+
+    <script>
+        function showErrorOverlay(msg) {
+            try {
+                const overlay = document.getElementById('errorOverlay');
+                const text = document.getElementById('errorText');
+                text.textContent = msg;
+                overlay.style.display = 'block';
+                console.error(msg);
+            } catch (e) {
+                console.error('Failed to show error overlay', e);
+            }
+        }
+
+        window.addEventListener('error', function (e) {
+            showErrorOverlay((e && e.message ? e.message : 'Error') + '\nAt: ' + (e && e.filename ? e.filename : window.location.href) + ':' + (e && e.lineno ? e.lineno : '?'));
+        });
+
+        window.addEventListener('unhandledrejection', function (e) {
+            showErrorOverlay('Unhandled Promise rejection:\n' + (e && e.reason ? (typeof e.reason === 'string' ? e.reason : JSON.stringify(e.reason)) : 'unknown'));
+        });
+    </script>
+
+    <!-- Debug banner to confirm HTML rendered -->
+    <div id="debugBanner" style="position:fixed;left:12px;bottom:12px;background:#0ea5a4;color:#fff;padding:6px 10px;border-radius:6px;z-index:2147483646;font-weight:700;">DEBUG: HTML loaded</div>
+
+    <!-- FORCE DEBUG RENDER (temporary) -->
+    <div id="forceDebug" style="position:fixed;inset:0;background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;z-index:2147483647;">
+        FORCING RENDER — DEBUG
+    </div>
+    <script>
+        // Remove the forced debug overlay after 4 seconds so we can inspect the real UI underneath
+        setTimeout(function(){
+            try { const el = document.getElementById('forceDebug'); if (el) el.remove(); } catch(e) { console.error(e); }
+        }, 4000);
+    </script>
+    <!-- (Removed duplicate login modal to avoid ID conflicts) -->
+
+    <!-- Signup Modal -->
+    <div id="signupModal" class="modal">
+        <div class="modal-content login-container">
+            <div class="login-box">
+                <div class="logo">GRACE COMPANY</div>
+                <h1>Create Account</h1>
+                <form id="signupForm">
+                    <div class="form-group">
+                        <label for="signup-name">Full Name</label>
+                        <input type="text" id="signup-name" placeholder="John Doe" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-email">Email Address</label>
+                        <input type="email" id="signup-email" placeholder="your@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <input type="password" id="signup-password" placeholder="••••••••" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-confirm">Confirm Password</label>
+                        <input type="password" id="signup-confirm" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Create Account</button>
+                </form>
+                <p class="signup-link">Already have an account? <a href="#" onclick="toggleSignup()">Sign In</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Store Page -->
+    <div id="storePage" class="store-page">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-container">
+                <div class="logo-section">
+                    <div class="store-logo">ShopHub</div>
+                </div>
+                <nav class="nav">
+                    <a href="#" class="nav-link active">All Products</a>
+                    <a href="#" class="nav-link">Categories</a>
+                    <a href="#" class="nav-link">Deals</a>
+                </nav>
+                <div class="header-actions">
+                    <div class="search-bar">
+                        <input type="text" id="searchInput" placeholder="Search products...">
+                        <button class="search-btn">🔍</button>
+                    </div>
+                    <button class="cart-btn" onclick="toggleCart()">
+                        <span class="cart-icon">🛒</span>
+                        <span class="cart-count" id="cartCount">0</span>
+                    </button>
+                    <button class="user-btn" onclick="logout()">👤</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-content">
+                <h2>Summer Collection 2024</h2>
+                <p>Discover amazing products at unbeatable prices</p>
+                <button class="btn-primary">Shop Now</button>
+            </div>
+        </section>
+
+        <!-- Filter Section -->
+        <section class="filter-section">
+            <div class="container">
+                <div class="filters">
+                    <select id="categoryFilter" onchange="filterProducts()">
+                        <option value="">All Categories</option>
+                        <option value="electronics">Electronics</option>
+                        <option value="fashion">Fashion</option>
+                        <option value="home">Home & Garden</option>
+                        <option value="sports">Sports</option>
+                    </select>
+                    <select id="priceFilter" onchange="filterProducts()">
+                        <option value="">All Prices</option>
+                        <option value="0-50">Under $50</option>
+                        <option value="50-100">$50 - $100</option>
+                        <option value="100-200">$100 - $200</option>
+                        <option value="200">Above $200</option>
+                    </select>
+                    <select id="sortFilter" onchange="filterProducts()">
+                        <option value="popular">Most Popular</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                        <option value="newest">Newest</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Products Grid -->
+        <section class="products-section">
+            <div class="container">
+                <h2 class="section-title">Featured Products</h2>
+                <div id="productsGrid" class="products-grid">
+                    <!-- Products will be loaded here by JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>About ShopHub</h4>
+                    <p>Your trusted online shopping destination for quality products at great prices.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Contact</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Customer Service</h4>
+                    <ul>
+                        <li><a href="#">Shipping Info</a></li>
+                        <li><a href="#">Returns</a></li>
+                        <li><a href="#">FAQ</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 ShopHub. All rights reserved.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Shopping Cart Sidebar -->
+    <div id="cartSidebar" class="cart-sidebar">
+        <div class="cart-header">
+            <h3>Shopping Cart</h3>
+            <button class="close-btn" onclick="toggleCart()">✕</button>
+        </div>
+        <div id="cartItems" class="cart-items">
+            <!-- Cart items will be added here -->
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total">
+                <span>Total:</span>
+                <span id="cartTotal">$0.00</span>
+            </div>
+            <button class="btn-primary" onclick="checkout()">Checkout</button>
+            <button class="btn-secondary" onclick="toggleCart()">Continue Shopping</button>
+        </div>
+    </div>
+
+    <!-- Product Detail Modal -->
+    <div id="productModal" class="modal">
+        <div class="modal-content product-modal">
+            <button class="close-btn" onclick="closeProductModal()">✕</button>
+            <div class="product-detail">
+                <div class="product-image">
+                    <img id="modalImage" src="" alt="">
+                </div>
+                <div class="product-info">
+                    <h2 id="modalTitle"></h2>
+                    <div class="rating">
+                        <span class="stars" id="modalRating"></span>
+                        <span class="rating-count" id="modalRatingCount"></span>
+                    </div>
+                    <p class="description" id="modalDescription"></p>
+                    <div class="price-section">
+                        <span class="price" id="modalPrice"></span>
+                        <span class="original-price" id="modalOriginalPrice"></span>
+                    </div>
+                    <div class="quantity-selector">
+                        <button onclick="decreaseQuantity()">−</button>
+                        <input type="number" id="quantityInput" value="1" min="1" max="10">
+                        <button onclick="increaseQuantity()">+</button>
+                    </div>
+                    <button class="btn-primary" onclick="addToCartFromModal()">🛒 Add to Cart</button>
+                    <button class="btn-order" onclick="buyNowFromModal()">⚡ Buy Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal active">
+        <div class="modal-content login-container">
+            <div class="login-panel">
+                <div class="login-illustration" aria-hidden="true">
+                    <!-- decorative illustration area for brand / hero -->
+                    <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=600&fit=crop" alt="shopping illustration">
+                </div>
+                <div class="login-form-area">
+                    <div class="login-head">
+                        <div class="logo">TJ COMPANY</div>
+                        <p class="login-sub">Welcome back — please sign in to continue</p>
+                    </div>
+
+                    <form id="loginForm" class="card-form">
+                        <div class="social-row">
+                            <button type="button" class="social-btn google">Continue with Google</button>
+                            <button type="button" class="social-btn apple">Continue with Apple</button>
+                        </div>
+
+                        <div class="divider"><span>or</span></div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" placeholder="you@example.com" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" placeholder="Enter your password" required>
+                        </div>
+
+                        <div class="remember-forgot">
+                            <label><input type="checkbox"> Remember me</label>
+                            <a href="#" class="forgot-link">Forgot?</a>
+                        </div>
+
+                        <button type="submit" class="btn-primary">Sign In</button>
+
+                        <p class="signup-link">Don't have an account? <a href="#" onclick="toggleSignup()">Create account</a></p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkoutModal" class="modal">
+        <div class="modal-content checkout-container">
+            <button class="close-btn" onclick="closeCheckout()">✕</button>
+            <div class="checkout-content">
+                <div class="checkout-form">
+                    <h3>Shipping Information</h3>
+                    <form id="checkoutForm">
+                        <div class="form-group">
+                            <label for="ship-name">Full Name</label>
+                            <input type="text" id="ship-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ship-email">Email</label>
+                            <input type="email" id="ship-email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ship-address">Address</label>
+                            <input type="text" id="ship-address" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ship-zip">ZIP Code</label>
+                            <input type="text" id="ship-zip" required>
+                        </div>
+                        <h3>Payment Method</h3>
+                        <div class="payment-options">
+                            <label><input type="radio" name="payment" value="card" checked> Credit/Debit Card</label>
+                            <label><input type="radio" name="payment" value="paypal"> PayPal</label>
+                        </div>
+                        <button type="submit" class="btn-primary">Complete Order</button>
+                    </form>
+                </div>
+                <div class="order-summary">
+                    <h3>Order Summary</h3>
+                    <div id="summaryItems"></div>
+                    <div class="summary-total">
+                        <span>Total:</span>
+                        <span id="summaryTotal">₹0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+    <!-- TEMP: disable main script to test rendering stability -->
+    <script>
+        console.log('Inline test script running - main script disabled');
+        // show a small test box so user can see HTML renders when main JS is off
+        (function(){
+            const t = document.createElement('div');
+            t.id = 'inlineTestBox';
+            t.style.cssText = 'position:fixed;right:12px;top:12px;background:#111;color:#fff;padding:8px 10px;border-radius:6px;z-index:2147483647;font-weight:700;';
+            t.textContent = 'TEST: scripts disabled';
+            document.body.appendChild(t);
+        })();
+    </script>
+</html>
+</body>
+</html>
